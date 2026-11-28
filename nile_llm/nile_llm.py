@@ -517,10 +517,19 @@ MODELFILES = {"paper": MODELFILE_PAPER, "llama3": MODELFILE_LLAMA3}
 
 
 def cmd_finetune(a):
-    from unsloth import (
-        FastLanguageModel,
-        is_bfloat16_supported,
-    )  # unsloth 必须先于 transformers/trl 导入
+    # unsloth 必须先于 transformers/trl 导入
+    
+    import torch
+    if not torch.cuda.is_available():
+        raise SystemExit(
+            "未检测到可用的 NVIDIA GPU，无法微调。\n"
+            f"  torch={torch.__version__}, torch.version.cuda={torch.version.cuda}\n"
+            "  请检查：1) nvidia-smi 是否正常（是否在 GPU 节点上）；"
+            "2) torch 是否为 CUDA 版（version.cuda 不能是 None）；"
+            "3) CUDA_VISIBLE_DEVICES 是否被设为空值。"
+        )
+    print(f"GPU: {torch.cuda.get_device_name(0)}  显存 {torch.cuda.get_device_properties(0).total_memory / 2**30:.0f}GB")
+    from unsloth import FastLanguageModel,is_bfloat16_supported
     from datasets import Dataset
     from trl import SFTTrainer, SFTConfig
 
