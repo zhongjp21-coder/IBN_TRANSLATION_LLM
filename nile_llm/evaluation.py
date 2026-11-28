@@ -307,6 +307,39 @@ def summarize(rows, tag):
     S["l3_warnings"] = dict(warn_counter.most_common())
     return S
 
+def save_metrics_table(table, path="metrics_table.csv"):
+    flat = [{**S, **(S.get("run") or {})} for S in table]
+    keys = [
+        "tag", "model", "mode", "shots", "hardware", "model_quantization_level",
+        "n", "n_requested", "coverage",
+        "L1_syntax_valid", "L1_bleu", "L1_rouge_l", "L1_cosine_sim",
+        "L2_strict_em", "L2_canon_em",
+        "L3_equiv", "L3_rule_F1",
+        "mean_sec", "mean_prompt_tokens", "mean_prompt_chars", "mean_gen_tokens",
+    ]
+
+    def fmt(v):
+        return round(v, 4) if isinstance(v, float) else ("" if v is None else v)
+
+    # 1. 读取已有结果（以 tag 为主键）
+    existing = {}
+    if os.path.exists(path):
+        with open(path, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                existing[row["tag"]] = row
+
+    # 2. 合并：同 tag 覆盖更新，新 tag 追加
+    for S in flat:
+        existing[str(S.get("tag", ""))] = {k: fmt(S.get(k, "")) for k in keys}
+
+    # 3. 写回（列 = 固定 keys，保证旧文件缺列时也能补齐）
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
+        w.writeheader()
+        for row in existing.values():
+            w.writerow({k: row.get(k, "") for k in keys})
+
+    print(f"\n汇总表已更新: {path}（共 {len(existing)} 行）")
 
 def cmd_metrics(a):
     files = sorted({f for pat in a.preds for f in glob.glob(pat)})
@@ -399,36 +432,8 @@ def cmd_metrics(a):
         table.append(S)
 
     if table:
-        flat = [{**S, **(S.get("run") or {})} for S in table]
-        keys = [
-            "tag",
-            "model",
-            "mode",
-            "shots",
-            "hardware",
-            "model_quantization_level",
-            "n",
-            "n_requested",
-            "coverage",
-            "L1_syntax_valid",
-            "L1_bleu",
-            "L1_rouge_l",
-            "L1_cosine_sim",
-            "L2_strict_em",
-            "L2_canon_em",
-            "L3_equiv",
-            "L3_rule_F1",
-            "mean_sec",
-            "mean_prompt_tokens",
-            "mean_prompt_chars",
-            "mean_gen_tokens",
-        ]
-        with open("metrics_table.csv", "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(keys)
-            for S in flat:
-                w.writerow([round(S[k], 4) if isinstance(S.get(k), float) else S.get(k, "") for k in keys])
-        print("\n汇总表: metrics_table.csv")
+        save_metrics_table(table)
+        
 
 
 # ----------------------------------------------------------------------------
