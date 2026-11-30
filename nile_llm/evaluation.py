@@ -452,7 +452,7 @@ def call_judge(backend, model, messages, temperature, seed):
                 "options": {
                     "temperature": temperature,
                     "seed": seed,
-                    "num_predict": 300,
+                    "num_predict": 4096,
                     "num_ctx": 4096,
                 },
             },
