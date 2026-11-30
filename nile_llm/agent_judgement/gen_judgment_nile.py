@@ -153,7 +153,7 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--tag", default="", help="输出文件名后缀，用于重复运行以估计方差")
     ap.add_argument("--confirm", action="store_true", help="开跑前需按回车确认")
-    add_ollama_args(ap, num_predict=256)
+    add_ollama_args(ap, num_predict=4096)
     args = ap.parse_args()
 
     items = [json.loads(l) for l in open(args.key, encoding="utf-8") if l.strip()]
